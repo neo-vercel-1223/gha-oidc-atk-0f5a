@@ -17,5 +17,7 @@ jobs:
             name="${pair%%|*}"; aud="${pair##*|}"
             enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$aud")
             resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL&audience=$enc")
-            echo "$resp" | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; print('TOKEN_\${name}_B64='+base64.b64encode(t.encode()).decode()); print('CLAIMS_\${name}='+base64.urlsafe_b64decode(t.split('.')[1]+'==').decode()); h=t.split('.')[0]; print('HEADER_\${name}='+base64.urlsafe_b64decode(h+'==').decode())"
+            echo "RAW_${name}=${resp}"
+            echo "$resp" | python3 -c "import sys,json,base64; d=json.load(sys.stdin); t=d.get('value',''); print('TOKEN_\${name}_B64='+base64.b64encode(t.encode()).decode() if t else 'NO_TOKEN'); print('CLAIMS_\${name}='+base64.urlsafe_b64decode(t.split('.')[1]+'==').decode() if t else '')
+"
           done
