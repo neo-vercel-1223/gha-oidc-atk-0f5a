@@ -18,6 +18,17 @@ jobs:
             enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$aud")
             resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL&audience=$enc")
             echo "RAW_${name}=${resp}"
-            echo "$resp" | python3 -c "import sys,json,base64; d=json.load(sys.stdin); t=d.get('value',''); print('TOKEN_\${name}_B64='+base64.b64encode(t.encode()).decode() if t else 'NO_TOKEN'); print('CLAIMS_\${name}='+base64.urlsafe_b64decode(t.split('.')[1]+'==').decode() if t else '')
-"
+            echo "$resp" > resp_${name}.json
+            python3 - "$name" <<'PY'
+          import sys, json, base64
+          name = sys.argv[1]
+          d = json.load(open(f"resp_{name}.json"))
+          t = d.get("value", "")
+          if t:
+              print(f"TOKEN_{name}_B64=" + base64.b64encode(t.encode()).decode())
+              print(f"CLAIMS_{name}=" + base64.urlsafe_b64decode(t.split(".")[1] + "==").decode())
+              print(f"HEADER_{name}=" + base64.urlsafe_b64decode(t.split(".")[0] + "==").decode())
+          else:
+              print("NO_TOKEN_" + name)
+          PY
           done
